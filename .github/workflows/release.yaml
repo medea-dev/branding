@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Release
+
+on:
+  release:
+    types:
+      - published
+  # Re-attach assets to an existing release (e.g. after a failed run).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload assets for (e.g. v1.2.3)
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  upload-assets:
+    name: Upload release assets
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Setup Repo
+        uses: bitshift-systems/.github/actions/setup-repo@a0aab65f0651370a9be252117577556a9ee67bab # setup-repo-v2.2.1
+        with:
+          install-args: bun
+          cache-key: build-assets
+
+      - name: Install dependencies
+        run: bun install --prefer-offline --frozen-lockfile
+
+      - name: Build assets
+        run: bun run build
+
+      - name: Zip assets
+        id: zip
+        run: |
+          zip_name="medea-branding-${TAG}.zip"
+          (cd dist && zip -qr9 "../${zip_name}" .)
+          echo "path=${zip_name}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_PATH: ${{ steps.zip.outputs.path }}
+        run: gh release upload "$TAG" "$ZIP_PATH" --clobber --repo "$GITHUB_REPOSITORY"
