@@ -1,0 +1,4 @@
+[tools]
+bun = "1.4.2"
+jactionlint = { version = "2.7.1", workflow = "release.yaml" }
+shellcheck = "0.12.0"

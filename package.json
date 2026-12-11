@@ -1,0 +1,16 @@
+{
+  "name": "@medea/branding",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "colours": "bun scripts/build.ts --colours",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "@types/bun": "^1.4.5",
+    "svgo": "^4.1.0",
+    "typescript": "^7.0.2"
+  }
+}
